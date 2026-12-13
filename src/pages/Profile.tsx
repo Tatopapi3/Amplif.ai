@@ -11,6 +11,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { saveProfile, type ConnectionScope } from "@/lib/profile";
 import { Link } from "react-router-dom";
 
 const steps = [
@@ -69,6 +70,10 @@ const Profile = () => {
   };
 
   const handleSubmit = () => {
+    saveProfile({
+      name, bio, borough, neighborhood, block, skillsHave, skillsNeed, hobbies, music,
+      connectionScope: connectionScope as ConnectionScope,
+    });
     setSubmitted(true);
   };
 
@@ -87,7 +92,7 @@ const Profile = () => {
             </div>
             <h1 className="text-display text-4xl font-bold mb-4">You're in, neighbor!</h1>
             <p className="text-muted-foreground text-lg mb-8">
-              Our AI is now crunching your profile to find your best matches across{" "}
+              We scored your profile against the neighbors we know to find your best matches across{" "}
               {connectionScope === "block" ? "your block" : connectionScope === "neighborhood" ? "your neighborhood" : connectionScope === "borough" ? "your borough" : "all of NYC"}.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
