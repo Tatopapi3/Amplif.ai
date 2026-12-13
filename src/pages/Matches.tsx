@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MessageCircle, Sparkles, Music, Heart, Wrench, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,85 +7,17 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-
-const matchedNeighbors = [
-  {
-    id: 1,
-    name: "Maria Santos",
-    avatar: "MS",
-    bio: "Retired teacher. Love gardening and baking sourdough. Bed-Stuy for 20 years.",
-    borough: "Brooklyn",
-    neighborhood: "Bed-Stuy",
-    matchScore: 94,
-    matchReasons: ["You both love Gardening", "She has Baking — you need it", "Shared love for Salsa & Jazz"],
-    skillsHave: ["Baking", "Tutoring", "Gardening"],
-    hobbies: ["Gardening", "Cooking", "Reading"],
-    music: ["Salsa", "Jazz", "Gospel"],
-    scope: "neighborhood",
-  },
-  {
-    id: 2,
-    name: "James Chen",
-    avatar: "JC",
-    bio: "Software engineer in Astoria. Happy to help with anything tech. Big basketball fan.",
-    borough: "Queens",
-    neighborhood: "Astoria",
-    matchScore: 87,
-    matchReasons: ["He has Coding — you need it", "You both play Basketball", "Shared love for Hip Hop"],
-    skillsHave: ["Coding", "Networking", "PC Repair"],
-    hobbies: ["Basketball", "Gaming", "Podcasts"],
-    music: ["Hip Hop", "R&B", "House"],
-    scope: "citywide",
-  },
-  {
-    id: 3,
-    name: "Aisha Johnson",
-    avatar: "AJ",
-    bio: "Licensed plumber and weekend DJ from Harlem. Block party ready!",
-    borough: "Manhattan",
-    neighborhood: "Harlem",
-    matchScore: 82,
-    matchReasons: ["She has Plumbing — you need it", "She DJs the genres you love", "Both into Event Planning"],
-    skillsHave: ["Plumbing", "DJ", "Event Planning"],
-    hobbies: ["Dancing", "Volunteering", "Movies"],
-    music: ["Hip Hop", "Afrobeats", "House", "Dancehall"],
-    scope: "citywide",
-  },
-  {
-    id: 4,
-    name: "Priya Patel",
-    avatar: "PP",
-    bio: "Photographer and yoga instructor. Just moved to Park Slope from the Bronx!",
-    borough: "Brooklyn",
-    neighborhood: "Park Slope",
-    matchScore: 78,
-    matchReasons: ["She has Photography — you need it", "You both do Yoga", "Shared love for Indie & K-Pop"],
-    skillsHave: ["Photography", "Yoga", "Graphic Design"],
-    hobbies: ["Yoga", "Photography", "Hiking"],
-    music: ["Indie", "K-Pop", "R&B"],
-    scope: "borough",
-  },
-  {
-    id: 5,
-    name: "David Okafor",
-    avatar: "DO",
-    bio: "Chef at a downtown restaurant. Will cook for favors! Crown Heights native.",
-    borough: "Brooklyn",
-    neighborhood: "Crown Heights",
-    matchScore: 75,
-    matchReasons: ["He has Cooking — you need it", "Both love Afrobeats", "You both enjoy Volunteering"],
-    skillsHave: ["Cooking", "Catering", "Meal Prep"],
-    hobbies: ["Cooking", "Volunteering", "Travel"],
-    music: ["Afrobeats", "R&B", "Dancehall", "Gospel"],
-    scope: "neighborhood",
-  },
-];
+import { neighbors } from "@/data/neighbors";
+import { rankNeighbors } from "@/lib/matching";
+import { DEMO_PROFILE, loadProfile } from "@/lib/profile";
 
 const Matches = () => {
   const [loading, setLoading] = useState(true);
+  const [profile] = useState(() => loadProfile());
+  const matches = useMemo(() => rankNeighbors(profile ?? DEMO_PROFILE, neighbors), [profile]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 2000);
+    const timer = setTimeout(() => setLoading(false), 800);
     return () => clearTimeout(timer);
   }, []);
 
@@ -107,7 +39,7 @@ const Matches = () => {
               <Sparkles className="h-8 w-8 text-primary" />
             </motion.div>
             <h2 className="text-display text-2xl font-bold mb-2">Finding your people...</h2>
-            <p className="text-muted-foreground">AI is matching you with neighbors across NYC</p>
+            <p className="text-muted-foreground">Scoring your profile against neighbors across NYC</p>
           </motion.div>
         </main>
       </div>
@@ -121,16 +53,27 @@ const Matches = () => {
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-              <Sparkles className="h-4 w-4" /> AI-Powered Matches
+              <Sparkles className="h-4 w-4" /> Smart Matches
             </div>
             <h1 className="text-display text-4xl md:text-5xl font-bold mb-4">Your Neighbor Matches</h1>
             <p className="text-muted-foreground text-lg">
               Based on your skills, hobbies, and music taste — here are the New Yorkers you should know.
             </p>
+            {!profile && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Showing matches for a sample profile.{" "}
+                <Link to="/profile" className="text-primary underline">Create your profile</Link> to see yours.
+              </p>
+            )}
           </div>
 
           <div className="max-w-3xl mx-auto space-y-6">
-            {matchedNeighbors.map((neighbor, i) => (
+            {matches.length === 0 && (
+              <p className="text-center text-muted-foreground">
+                No neighbors in your chosen area yet. <Link to="/profile" className="text-primary underline">Widen your connection scope</Link> to see more.
+              </p>
+            )}
+            {matches.map(({ neighbor, score, reasons }, i) => (
               <motion.div
                 key={neighbor.id}
                 className="bg-card rounded-2xl border p-6 hover:shadow-lg transition-shadow"
@@ -147,11 +90,11 @@ const Matches = () => {
                       <h3 className="text-display text-lg font-bold">{neighbor.name}</h3>
                       <div className={cn(
                         "px-3 py-1 rounded-full text-xs font-bold",
-                        neighbor.matchScore >= 90 ? "bg-primary/10 text-primary" :
-                        neighbor.matchScore >= 80 ? "bg-accent/10 text-accent" :
+                        score >= 90 ? "bg-primary/10 text-primary" :
+                        score >= 80 ? "bg-accent/10 text-accent" :
                         "bg-muted text-muted-foreground"
                       )}>
-                        {neighbor.matchScore}% match
+                        {score}% match
                       </div>
                     </div>
                     <p className="text-sm text-muted-foreground mb-1">{neighbor.bio}</p>
@@ -168,7 +111,7 @@ const Matches = () => {
                     <Sparkles className="h-3 w-3" /> Why you matched
                   </p>
                   <ul className="space-y-1">
-                    {neighbor.matchReasons.map((reason, j) => (
+                    {reasons.map((reason, j) => (
                       <li key={j} className="text-xs text-foreground/80">• {reason}</li>
                     ))}
                   </ul>
